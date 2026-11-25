@@ -407,6 +407,8 @@ function close() {
               <span class="fin-chip fin-chip-expense">Interés / seguro · gasto</span> Gastos
               presupuestarios; el endpoint de flujo de caja toma los tres componentes del calendario
               activo una sola vez.
+              <span class="fin-chip">Pago · capital + interés + seguro</span> Cuota total por
+              vencimiento; la informa el backend en cada fila (total_amount).
             </p>
             <div class="fin-table-scroll">
               <table aria-label="Calendario futuro de cuotas de financiación">
@@ -414,6 +416,7 @@ function close() {
                   <tr>
                     <th scope="col">Cuota</th>
                     <th scope="col">Vencimiento capital</th>
+                    <th scope="col">Pago</th>
                     <th scope="col">Capital (financiación)</th>
                     <th scope="col">Vencimiento interés</th>
                     <th scope="col">Interés (gasto)</th>
@@ -432,6 +435,7 @@ function close() {
                   >
                     <td>{{ pick(row, 'installment_number', 'number') ?? '—' }}</td>
                     <td>{{ safeDate(pick(row, 'principal_due_date')) }}</td>
+                    <td class="fin-amount">{{ money(pick(row, 'total_amount')) }}</td>
                     <td class="fin-amount">{{ money(pick(row, 'principal_amount')) }}</td>
                     <td>{{ safeDate(pick(row, 'interest_due_date')) }}</td>
                     <td class="fin-amount">{{ money(pick(row, 'interest_amount')) }}</td>
@@ -858,7 +862,7 @@ function close() {
 
 .fin-table-scroll table {
   width: 100%;
-  min-width: 1050px;
+  min-width: 1150px;
   border-collapse: collapse;
   color: var(--color-text-primary, #070707);
   font-size: 0.78rem;

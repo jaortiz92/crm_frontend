@@ -595,6 +595,7 @@ function close() {
                 <tr>
                   <th scope="col">Cuota</th>
                   <th scope="col">Vencimiento capital</th>
+                  <th scope="col">Pago</th>
                   <th scope="col">Capital (financiación)</th>
                   <th scope="col">Vencimiento interés</th>
                   <th scope="col">Interés (gasto)</th>
@@ -610,6 +611,7 @@ function close() {
                 >
                   <td>{{ pick(item, 'installment_number', 'number') ?? '—' }}</td>
                   <td>{{ dateLabel(pick(item, 'principal_due_date')) }}</td>
+                  <td>{{ formatCOP(pick(item, 'total_amount')) }}</td>
                   <td>{{ formatCOP(pick(item, 'principal_amount')) }}</td>
                   <td>{{ dateLabel(pick(item, 'interest_due_date')) }}</td>
                   <td>{{ formatCOP(pick(item, 'interest_amount')) }}</td>
@@ -825,7 +827,7 @@ function close() {
   overflow: auto;
 }
 .fin-table-scroll table {
-  min-width: 1050px;
+  min-width: 1150px;
   width: 100%;
   font-size: 0.73rem;
 }
