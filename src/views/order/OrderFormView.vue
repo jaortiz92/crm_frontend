@@ -87,8 +87,11 @@ const save = async (order, file) => {
       alertService.generalSucces(
         `Los Detalles para la orden con ID ${id}, fueron cargados exitosamente`
       )
-    } catch {
-      alertService.generalError(`Los Detalles para la orden con ID ${id}, no pudieron ser cargados`)
+    } catch (error) {
+      const detail = error?.response?.data?.detail
+      alertService.generalError(
+        detail || `Los Detalles para la orden con ID ${id}, no pudieron ser cargados`
+      )
     }
   }
 
