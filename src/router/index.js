@@ -38,6 +38,13 @@ import BulkUploadView from '@/views/bulk/BulkUploadView.vue'
 import BulkCreateUpdateCustomerView from '@/views/bulk/formats/BulkCreateUpdateCustomersView.vue'
 import BulkCreateUpdateCustomerTripsView from '@/views/bulk/formats/BulkCreateUpdateCustomerTripsView.vue'
 import BulkUploadInvoiceDetailsView from '@/views/bulk/formats/BulkUploadInvoiceDetailsView.vue'
+import BulkUploadReferencesView from '@/views/bulk/formats/BulkUploadReferencesView.vue'
+import ReferenceView from '@/views/reference/ReferenceView.vue'
+import ReferenceDetailView from '@/views/reference/ReferenceDetailView.vue'
+import ReferenceFormView from '@/views/reference/ReferenceFormView.vue'
+import ColorManagerView from '@/views/catalog/ColorManagerView.vue'
+import SizeManagerView from '@/views/catalog/SizeManagerView.vue'
+import PriceTypeManagerView from '@/views/catalog/PriceTypeManagerView.vue'
 import ActivityTypeManagerView from '@/views/activity/ActivityTypeManagerView.vue'
 import QueriesView from '@/views/query/QueriesView.vue'
 import ClientValidatorQueryView from '@/views/query/formats/ClientValidatorQueryView.vue'
@@ -304,6 +311,51 @@ const router = createRouter({
       path: '/bulkUpload/invoiceDetails',
       name: 'BulkUploadInvoiceDetails',
       component: BulkUploadInvoiceDetailsView,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/bulkUpload/references',
+      name: 'BulkUploadReferences',
+      component: BulkUploadReferencesView,
+      meta: { requiresAuth: true }
+    },
+    {
+      // Referencias (colores, tallas y precios por temporada):
+      // lista, detalle con matriz de precios y formulario con/asignaciones.
+      path: '/reference',
+      name: 'Reference',
+      component: ReferenceView,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/reference/:id',
+      name: 'ReferenceDetail',
+      component: ReferenceDetailView,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/referenceForm/:id?',
+      name: 'ReferenceForm',
+      component: ReferenceFormView,
+      meta: { requiresAuth: true }
+    },
+    {
+      // Catálogos de la normalización de referencias.
+      path: '/catalog/colors',
+      name: 'ColorManager',
+      component: ColorManagerView,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/catalog/sizes',
+      name: 'SizeManager',
+      component: SizeManagerView,
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/catalog/priceTypes',
+      name: 'PriceTypeManager',
+      component: PriceTypeManagerView,
       meta: { requiresAuth: true }
     },
     {

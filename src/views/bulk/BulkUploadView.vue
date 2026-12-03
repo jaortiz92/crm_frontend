@@ -35,6 +35,12 @@ const options = [
     id: 'BulkUploadInvoiceDetails',
     route: 'BulkUploadInvoiceDetails',
     params: {}
+  },
+  {
+    label: 'Carga Masiva Referencias (colores, tallas y precios)',
+    id: 'BulkUploadReferences',
+    route: 'BulkUploadReferences',
+    params: {}
   }
 ]
 

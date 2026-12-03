@@ -67,7 +67,14 @@ const navGroups = [
       { label: 'Viajes De Cliente', to: '/customerTrip', permission: 'low' },
       { label: 'Ordenes', to: '/order', permission: 'low' },
       { label: 'Facturas', to: '/invoice', permission: 'low' },
-      { label: 'Envios', to: '/shipment', permission: 'low' }
+      { label: 'Envios', to: '/shipment', permission: 'low' },
+      {
+        // Referencias con colores, tallas y precios por temporada
+        // (spec: referencias-colores-tallas-precios-frontend.md §4).
+        label: 'Referencias',
+        to: '/reference',
+        permission: 'low'
+      }
     ]
   },
   {
@@ -143,7 +150,24 @@ const navGroups = [
     items: [
       { label: 'Cargas Masivas', to: '/bulkUpload', permission: 'mediumHigh' },
       { label: 'Consultas', to: '/queries', permission: 'mediumHigh' },
-      { label: 'Eliminaciones', to: '/deletions', permission: 'high' }
+      { label: 'Eliminaciones', to: '/deletions', permission: 'high' },
+      {
+        // Catálogos de la normalización de referencias
+        // (colores, tallas con escala por línea y tipos de precio).
+        label: 'Catálogo de Colores',
+        to: '/catalog/colors',
+        permission: 'mediumHigh'
+      },
+      {
+        label: 'Catálogo de Tallas',
+        to: '/catalog/sizes',
+        permission: 'mediumHigh'
+      },
+      {
+        label: 'Tipos de Precio',
+        to: '/catalog/priceTypes',
+        permission: 'mediumHigh'
+      }
     ]
   }
 ]
