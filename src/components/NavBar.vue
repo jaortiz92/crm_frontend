@@ -167,6 +167,12 @@ const navGroups = [
         label: 'Tipos de Precio',
         to: '/catalog/priceTypes',
         permission: 'mediumHigh'
+      },
+      {
+        // Colecciones de temporada por línea (FE-COLLECTIONS-ADMIN §RF-01).
+        label: 'Colecciones',
+        to: '/catalog/collections',
+        permission: 'mediumHigh'
       }
     ]
   }

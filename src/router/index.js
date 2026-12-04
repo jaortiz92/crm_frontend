@@ -45,6 +45,7 @@ import ReferenceFormView from '@/views/reference/ReferenceFormView.vue'
 import ColorManagerView from '@/views/catalog/ColorManagerView.vue'
 import SizeManagerView from '@/views/catalog/SizeManagerView.vue'
 import PriceTypeManagerView from '@/views/catalog/PriceTypeManagerView.vue'
+import CollectionManagerView from '@/views/catalog/CollectionManagerView.vue'
 import ActivityTypeManagerView from '@/views/activity/ActivityTypeManagerView.vue'
 import QueriesView from '@/views/query/QueriesView.vue'
 import ClientValidatorQueryView from '@/views/query/formats/ClientValidatorQueryView.vue'
@@ -356,6 +357,13 @@ const router = createRouter({
       path: '/catalog/priceTypes',
       name: 'PriceTypeManager',
       component: PriceTypeManagerView,
+      meta: { requiresAuth: true }
+    },
+    {
+      // Colecciones de temporada por línea (FE-COLLECTIONS-ADMIN).
+      path: '/catalog/collections',
+      name: 'CollectionManager',
+      component: CollectionManagerView,
       meta: { requiresAuth: true }
     },
     {
