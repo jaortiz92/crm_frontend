@@ -13,6 +13,7 @@ const userStore = useUserStore()
 const themeStore = useThemeStore()
 const menuOpen = ref(false)
 const openDropdown = ref(null)
+const openSubmenu = ref(null)
 const userMenuOpen = ref(false)
 
 const logoSrc = computed(() => (themeStore.isDark ? logoDark : logoLight))
@@ -36,12 +37,19 @@ const closeMenu = () => {
   menuOpen.value = false
 }
 
+const toggleSubmenu = (name) => {
+  openSubmenu.value = openSubmenu.value === name ? null : name
+}
+
 const toggleDropdown = (name) => {
   openDropdown.value = openDropdown.value === name ? null : name
+  // Al cambiar de grupo (o cerrar), el submenu interno se contrae.
+  openSubmenu.value = null
 }
 
 const closeDropdowns = () => {
   openDropdown.value = null
+  openSubmenu.value = null
 }
 
 const toggleUserMenu = () => {
@@ -74,6 +82,13 @@ const navGroups = [
         label: 'Referencias',
         to: '/reference',
         permission: 'low'
+      },
+      {
+        // Consulta de lista de precios por linea y temporada (FE-LINE-PRICES).
+        // Movida de Administracion a Comercial (FE-NAV-SUBMENU).
+        label: 'Lista de Precios',
+        to: '/catalog/priceList',
+        permission: 'mediumHigh'
       }
     ]
   },
@@ -152,43 +167,58 @@ const navGroups = [
       { label: 'Consultas', to: '/queries', permission: 'mediumHigh' },
       { label: 'Eliminaciones', to: '/deletions', permission: 'high' },
       {
-        // Catálogos de la normalización de referencias
-        // (colores, tallas con escala por línea y tipos de precio).
-        label: 'Catálogo de Colores',
-        to: '/catalog/colors',
-        permission: 'mediumHigh'
-      },
-      {
-        label: 'Catálogo de Tallas',
-        to: '/catalog/sizes',
-        permission: 'mediumHigh'
-      },
-      {
-        label: 'Tipos de Precio',
-        to: '/catalog/priceTypes',
-        permission: 'mediumHigh'
-      },
-      {
-        // Colecciones de temporada por línea (FE-COLLECTIONS-ADMIN §RF-01).
-        label: 'Colecciones',
-        to: '/catalog/collections',
-        permission: 'mediumHigh'
+        // Submenu de catalogos (FE-NAV-SUBMENU): segundo nivel con los
+        // catalogos de la normalizacion de referencias.
+        label: 'Catálogos',
+        children: [
+          {
+            // Catálogos de la normalización de referencias
+            // (colores, tallas con escala por línea y tipos de precio).
+            label: 'Catálogo de Colores',
+            to: '/catalog/colors',
+            permission: 'mediumHigh'
+          },
+          {
+            label: 'Catálogo de Tallas',
+            to: '/catalog/sizes',
+            permission: 'mediumHigh'
+          },
+          {
+            label: 'Tipos de Precio',
+            to: '/catalog/priceTypes',
+            permission: 'mediumHigh'
+          },
+          {
+            // Colecciones de temporada por línea (FE-COLLECTIONS-ADMIN §RF-01).
+            label: 'Colecciones',
+            to: '/catalog/collections',
+            permission: 'mediumHigh'
+          }
+        ]
       }
     ]
   }
 ]
 
+/**
+ * FE-NAV-SUBMENU: visibilidad de un item. Items con `children`
+ * devuelven copia con hijos filtrados por permiso (o null si ninguno
+ * es visible). Items planos: misma semantica previa (permiso O roles).
+ */
+const visibleItem = (item) => {
+  if (item.children) {
+    const children = item.children.filter((child) => userStore.hasPermission(child.permission))
+    return children.length > 0 ? { ...item, children } : null
+  }
+  if (userStore.hasPermission(item.permission)) return item
+  // Gateo adicional por nombre de rol para items que lo declaren
+  // (Módulo Presupuestal: gerencia/contabilidad con access < high).
+  return item.roles?.length ? (userStore.hasRole(item.roles) ? item : null) : null
+}
+
 const visibleGroups = computed(() => {
   return navGroups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => {
-        if (userStore.hasPermission(item.permission)) return true
-        // Gateo adicional por nombre de rol para items que lo declaren
-        // (Módulo Presupuestal: gerencia/contabilidad con access < high).
-        return item.roles?.length ? userStore.hasRole(item.roles) : false
-      })
-    }))
+    .map((group) => ({ ...group, items: group.items.map(visibleItem).filter(Boolean) }))
     .filter((group) => group.items.length > 0)
 })
 </script>
@@ -252,8 +282,35 @@ const visibleGroups = computed(() => {
               <span class="arrow">▼</span>
             </button>
             <ul v-show="openDropdown === group.name" class="dropdown-menu">
-              <li v-for="item in group.items" :key="item.to" class="button-nav">
-                <RouterLink :to="item.to" @click="closeAllMenus">{{ item.label }}</RouterLink>
+              <li
+                v-for="item in group.items"
+                :key="item.label"
+                class="button-nav"
+                :class="{ 'submenu-item': item.children }"
+              >
+                <template v-if="item.children">
+                  <button
+                    class="submenu-toggle"
+                    :style="{ '--accent': group.accentColor }"
+                    :aria-expanded="openSubmenu === item.label ? 'true' : 'false'"
+                    @click="toggleSubmenu(item.label)"
+                  >
+                    {{ item.label }}
+                    <span class="arrow submenu-arrow" :class="{ open: openSubmenu === item.label }"
+                      >&#9654;</span
+                    >
+                  </button>
+                  <ul v-show="openSubmenu === item.label" class="submenu">
+                    <li v-for="child in item.children" :key="child.to" class="button-nav">
+                      <RouterLink :to="child.to" @click="closeAllMenus">{{
+                        child.label
+                      }}</RouterLink>
+                    </li>
+                  </ul>
+                </template>
+                <RouterLink v-else :to="item.to" @click="closeAllMenus">{{
+                  item.label
+                }}</RouterLink>
               </li>
             </ul>
           </li>
@@ -462,6 +519,74 @@ li {
 .dropdown-menu .button-nav a {
   padding: 8px 16px;
   display: block;
+}
+
+/* FE-NAV-SUBMENU: toggle del submenu "Catalogos". Mismo look que los
+   enlaces del dropdown (fondo transparente, sin borde, ancho completo,
+   texto a la izquierda, tipografia/color de .button-nav a y su --accent),
+   con la flecha del acordeon a la derecha. */
+.dropdown-menu .submenu-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-left: 3px solid var(--accent, transparent);
+  border-radius: 5px;
+  color: var(--text-white);
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.dropdown-menu .submenu-toggle:hover {
+  background-color: var(--light-color-opposite-two);
+}
+
+/* RF-07: sin anillo de foco persistente tras el clic (el "cambia
+   color"); teclado: contorno visible SOLO con :focus-visible. */
+.dropdown-menu .submenu-toggle:focus {
+  outline: none;
+}
+
+.dropdown-menu .submenu-toggle:focus-visible {
+  outline: 2px solid var(--accent, transparent);
+  outline-offset: -2px;
+}
+
+/* Flecha del acordeon: rota 90 grados (apunta hacia abajo) al abrir. */
+.submenu-arrow {
+  font-size: 0.7em;
+  transition: transform 0.15s ease;
+}
+
+.submenu-arrow.open {
+  transform: rotate(90deg);
+}
+
+/* Segundo nivel: lista vertical indentada dentro del dropdown (el ul
+   base es flex-row; hereda tema oscuro y menu movil sin estilos
+   especiales). */
+.submenu {
+  display: block;
+  padding-left: 1rem;
+}
+
+/* El li con submenu apila toggle + hijos en vertical (el li base es
+   flex-row) y evita que el hover de un hijo inunde todo el grupo. */
+.submenu-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dropdown-menu li.submenu-item:hover {
+  background-color: transparent;
 }
 
 .user-dropdown {
