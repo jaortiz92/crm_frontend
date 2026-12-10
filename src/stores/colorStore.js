@@ -50,6 +50,25 @@ export const useColorStore = defineStore('colorStore', {
     async fetchColorReferences(idColor) {
       const response = await axiosInstance.get(`/color/${idColor}/references`)
       return response.data
+    },
+    /**
+     * Plantilla de carga masiva de colores (spec: frontend.06).
+     * Devuelve el response completo (blob en response.data).
+     */
+    async downloadColorTemplate() {
+      const response = await axiosInstance.get('/color/template', { responseType: 'blob' })
+      return response
+    },
+    /**
+     * Carga masiva upsert de colores (spec: frontend.06).
+     * Devuelve BulkUploadResult { message, total_filas, insertadas,
+     * actualizadas, errores }.
+     */
+    async uploadColors(formData) {
+      const response = await axiosInstance.post('/color/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+      return response.data
     }
   }
 })

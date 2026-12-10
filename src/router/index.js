@@ -39,6 +39,7 @@ import BulkCreateUpdateCustomerView from '@/views/bulk/formats/BulkCreateUpdateC
 import BulkCreateUpdateCustomerTripsView from '@/views/bulk/formats/BulkCreateUpdateCustomerTripsView.vue'
 import BulkUploadInvoiceDetailsView from '@/views/bulk/formats/BulkUploadInvoiceDetailsView.vue'
 import BulkUploadReferencesView from '@/views/bulk/formats/BulkUploadReferencesView.vue'
+import BulkUploadColorsView from '@/views/bulk/formats/BulkUploadColorsView.vue'
 import ReferenceView from '@/views/reference/ReferenceView.vue'
 import ReferenceDetailView from '@/views/reference/ReferenceDetailView.vue'
 import ReferenceFormView from '@/views/reference/ReferenceFormView.vue'
@@ -319,6 +320,13 @@ const router = createRouter({
       path: '/bulkUpload/references',
       name: 'BulkUploadReferences',
       component: BulkUploadReferencesView,
+      meta: { requiresAuth: true }
+    },
+    {
+      // Carga masiva de colores por plantilla (FE-COLORS-BULK).
+      path: '/bulkUpload/colors',
+      name: 'BulkUploadColors',
+      component: BulkUploadColorsView,
       meta: { requiresAuth: true }
     },
     {

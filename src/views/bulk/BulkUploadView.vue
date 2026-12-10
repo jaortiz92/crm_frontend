@@ -41,6 +41,12 @@ const options = [
     id: 'BulkUploadReferences',
     route: 'BulkUploadReferences',
     params: {}
+  },
+  {
+    label: 'Carga Masiva Colores',
+    id: 'BulkUploadColors',
+    route: 'BulkUploadColors',
+    params: {}
   }
 ]
 
