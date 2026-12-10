@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import axiosInstance from '@/plugins/axios'
+import { buildReferenceQueryParams } from '@/utils/referenceListControls'
 
 /**
  * Store de referencias (spec: referencias-colores-tallas-precios-frontend.md §5).
@@ -7,22 +8,55 @@ import axiosInstance from '@/plugins/axios'
  * con PUT /reference/{id}/colors { id_colors } y PUT /reference/{id}/sizes
  * { id_sizes }. `value_base` está deprecado (BR-13): no se pide en el
  * formulario y se envía 0 por compatibilidad.
+ *
+ * `fetchReferences` (spec/05): búsqueda, filtros y orden en servidor. BR-8:
+ * los parámetros vacíos (cadena vacía o null) no viajan en el query string.
+ * BR-6: guard de carrera con `requestSeq`; la respuesta de una petición
+ * obsoleta (se lanzó otra más reciente) NO se commitea y no apaga el loading
+ * de la última.
  */
 export const useReferenceStore = defineStore('referenceStore', {
   state: () => ({
     references: [],
     reference: null,
-    loading: false
+    loading: false,
+    requestSeq: 0
   }),
   actions: {
-    async fetchReferences(skip = 0, limit = 100) {
+    async fetchReferences({
+      skip = 0,
+      limit = 50,
+      search = '',
+      catalogSearch = '',
+      idBrand = null,
+      idCollection = null,
+      gender = null,
+      sortBy = null,
+      sortOrder = 'asc'
+    } = {}) {
+      const seq = ++this.requestSeq
       this.loading = true
       try {
-        const response = await axiosInstance.get(`/reference/?skip=${skip}&limit=${limit}`)
-        this.references = response.data
+        const params = buildReferenceQueryParams({
+          skip,
+          limit,
+          search,
+          catalogSearch,
+          idBrand,
+          idCollection,
+          gender,
+          sortBy,
+          sortOrder
+        })
+        const response = await axiosInstance.get('/reference/', { params })
+        if (seq === this.requestSeq) {
+          this.references = response.data
+        }
         return this.references
       } finally {
-        this.loading = false
+        if (seq === this.requestSeq) {
+          this.loading = false
+        }
       }
     },
     async fetchReference(idReference) {
