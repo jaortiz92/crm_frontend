@@ -13,6 +13,7 @@ import axiosInstance from '@/plugins/axios'
 export const usePriceStore = defineStore('priceStore', {
   state: () => ({
     matrix: null,
+    linePriceList: null,
     loading: false
   }),
   actions: {
@@ -24,6 +25,20 @@ export const usePriceStore = defineStore('priceStore', {
         })
         this.matrix = response.data
         return this.matrix
+      } finally {
+        this.loading = false
+      }
+    },
+    /**
+     * Lista de precios de una linea por temporada (spec: frontend.05).
+     * Contrato LinePriceList (backend.06 seccion 4.2). Solo lectura.
+     */
+    async fetchLinePriceList(idLine, params = {}) {
+      this.loading = true
+      try {
+        const response = await axiosInstance.get(`/price/line/${idLine}`, { params })
+        this.linePriceList = response.data
+        return this.linePriceList
       } finally {
         this.loading = false
       }

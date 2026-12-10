@@ -46,6 +46,7 @@ import ColorManagerView from '@/views/catalog/ColorManagerView.vue'
 import SizeManagerView from '@/views/catalog/SizeManagerView.vue'
 import PriceTypeManagerView from '@/views/catalog/PriceTypeManagerView.vue'
 import CollectionManagerView from '@/views/catalog/CollectionManagerView.vue'
+import LinePriceListView from '@/views/catalog/LinePriceListView.vue'
 import ActivityTypeManagerView from '@/views/activity/ActivityTypeManagerView.vue'
 import QueriesView from '@/views/query/QueriesView.vue'
 import ClientValidatorQueryView from '@/views/query/formats/ClientValidatorQueryView.vue'
@@ -364,6 +365,13 @@ const router = createRouter({
       path: '/catalog/collections',
       name: 'CollectionManager',
       component: CollectionManagerView,
+      meta: { requiresAuth: true }
+    },
+    {
+      // Consulta de lista de precios por linea y temporada (FE-LINE-PRICES).
+      path: '/catalog/priceList',
+      name: 'LinePriceList',
+      component: LinePriceListView,
       meta: { requiresAuth: true }
     },
     {
