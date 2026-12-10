@@ -186,9 +186,9 @@ onMounted(async () => {
         a descargar la plantilla y su columna aparecerá automáticamente. Los headers antiguos
         ("Precio Venta" y "Costo Proveedor") siguen funcionando. Si una referencia aparece una sola
         vez, su precio es GENERAL para la temporada; si aparece en varias filas, cada fila grava
-        solo sus tallas. Rangos: numéricos con guion o 'a' (ej. 16 - 22, 36 A 54) y de letras por
-        escala (ej. XS-XXL) — siempre usan solo tallas existentes de la escala de la línea de la
-        marca.
+        solo sus tallas. Rangos: numéricos con guion o 'a' (ej. 16 - 22, 36 A 54 — solo tallas
+        simples, sin combinadas) y de letras por escala (ej. XS-XXL, Z27/28 - Z35/36) — siempre usan
+        solo tallas existentes de la escala de la línea de la marca.
       </p>
 
       <div v-if="uploadError" class="upload-error-box">
