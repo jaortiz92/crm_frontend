@@ -150,6 +150,14 @@ const navGroups = [
         roles: BUDGET_UPLOAD_ROLES
       },
       {
+        // Especificación 08 (padre 06, D1): catálogo CECO gestionable;
+        // mismo gate del módulo presupuestal.
+        label: 'Centros de Costo',
+        to: '/budget/cost-centers',
+        permission: 'high',
+        roles: BUDGET_UPLOAD_ROLES
+      },
+      {
         // Deuda de financiación empresarial; separado de créditos de cartera.
         label: 'Financiación empresarial',
         to: '/budget/financing-credits',

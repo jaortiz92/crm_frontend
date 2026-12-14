@@ -615,6 +615,15 @@ const router = createRouter({
           }
         },
         {
+          // Especificación 08 (padre 06, D1): gestión del catálogo CECO.
+          // Mismo gate del módulo (PQ-1): escala high/all o rol 'Financiero'.
+          path: 'cost-centers',
+          name: 'budget-cost-centers',
+          component: () => import('@/views/budget/CostCentersView.vue'),
+          meta: { requiresAuth: true },
+          beforeEnter: (to, from, next) => next(canAccessBudgetUpload() ? undefined : '/')
+        },
+        {
           // FE-S16-FINANCING-CREDITS: deuda financiera empresarial, separada
           // de créditos de cartera. La API conserva la autorización final.
           path: 'financing-credits',
