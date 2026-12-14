@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useColorStore } from '@/stores/colorStore'
 import { alertService } from '@/services/alertService'
 
@@ -8,6 +8,46 @@ const colorStore = useColorStore()
 const newColor = ref({ color_code: '', color_name: '' })
 const editingId = ref(null)
 const editDraft = ref({ color_code: '', color_name: '' })
+
+// Buscador del catálogo (spec/09 RF-1): texto por código o nombre.
+const searchTerm = ref('')
+let searchDebounce = null
+
+// Debounce de 400 ms tras dejar de escribir, sin botón "Buscar" (BR-5).
+const COLOR_SEARCH_DEBOUNCE_MS = 400
+
+// ¿Hay término activo? Los espacios solos NO cuentan (BR-2).
+const hasActiveSearch = computed(() => searchTerm.value.trim() !== '')
+
+// Contador del panel (RF-3): "X de Y colores" con búsqueda, "Y colores" sin ella.
+const colorCount = computed(() =>
+  hasActiveSearch.value
+    ? `${colorStore.colors.length} de ${colorStore.totalColors} colores`
+    : `${colorStore.totalColors} colores`
+)
+
+// RF-1/BR-5: recarga con debounce; BR-7: cambiar el término cancela la
+// edición en línea en curso.
+watch(searchTerm, () => {
+  clearTimeout(searchDebounce)
+  searchDebounce = setTimeout(() => {
+    searchDebounce = null
+    cancelEdit()
+    colorStore.fetchColors({ search: searchTerm.value }).catch(() => {
+      alertService.generalError('Los colores no se pudieron cargar')
+    })
+  }, COLOR_SEARCH_DEBOUNCE_MS)
+})
+
+// RF-4/AC-11: vacía el input; el watcher dispara la recarga completa.
+const clearSearch = () => {
+  searchTerm.value = ''
+}
+
+onBeforeUnmount(() => {
+  clearTimeout(searchDebounce)
+  searchDebounce = null
+})
 
 const startEdit = (color) => {
   editingId.value = color.id_color
@@ -73,7 +113,8 @@ const toggleColor = async (color) => {
     await colorStore.toggleActive(color)
   } catch (error) {
     alertService.generalError(error.response?.data?.detail || 'No se pudo cambiar el estado')
-    await colorStore.fetchColors()
+    // La recarga mantiene el término activo (BR-8).
+    await colorStore.fetchColors({ search: searchTerm.value })
   }
 }
 
@@ -150,7 +191,15 @@ onMounted(() => {
       <div class="section-header">
         <div class="section-accent"></div>
         <h2 class="section-title">Colores</h2>
-        <span class="panel-count">{{ colorStore.colors.length }} colores</span>
+        <span class="panel-count">{{ colorCount }}</span>
+        <input
+          v-model="searchTerm"
+          type="search"
+          class="control-input color-search-input"
+          placeholder="Buscar por código o nombre..."
+          maxlength="100"
+          aria-label="Buscar color por código o nombre"
+        />
       </div>
 
       <div v-if="colorStore.colors.length > 0" class="table-wrap">
@@ -202,7 +251,17 @@ onMounted(() => {
           </tbody>
         </table>
       </div>
-      <p v-else class="empty-state">No hay colores configurados.</p>
+      <p v-else-if="!hasActiveSearch" class="empty-state">No hay colores configurados.</p>
+      <div v-else class="empty-state">
+        <p class="empty-message">No se encontraron colores que coincidan con «{{ searchTerm }}».</p>
+        <button
+          type="button"
+          class="btn btn-sm btn-secondary clear-search-btn"
+          @click="clearSearch"
+        >
+          Limpiar búsqueda
+        </button>
+      </div>
     </section>
   </div>
 </template>
@@ -312,6 +371,21 @@ onMounted(() => {
   box-shadow: 0 0 0 3px rgba(3, 101, 140, 0.12);
 }
 
+/* Buscador del panel (spec/09 RF-1): input de una sola línea en la
+   cabecera, junto al contador y empujado a la derecha. Hereda la
+   normalización de .control-input (box-sizing, sin margin global) y
+   fija el ancho a ~260 px; el ✕ nativo de type="search" limpia y
+   restaura la lista completa (AC-11). */
+.color-search-input {
+  box-sizing: border-box;
+  flex: 0 1 260px;
+  width: 260px;
+  max-width: 260px;
+  min-width: 160px;
+  margin: 0 0 0 auto;
+  padding: 8px 12px;
+}
+
 /* Tablas anchas: scroll horizontal contenido, nunca desborda el panel. */
 .table-wrap {
   overflow-x: auto;
@@ -361,9 +435,23 @@ onMounted(() => {
   font-size: 14px;
 }
 
+/* Vacío por búsqueda sin resultados (RF-4): mensaje + acción de limpieza. */
+.empty-message {
+  margin: 0 0 12px 0;
+}
+
+.clear-search-btn {
+  margin: 0;
+}
+
 @media (max-width: 768px) {
   .manager-page {
     padding: 20px 16px;
+  }
+
+  .color-search-input {
+    flex-basis: 100%;
+    margin-left: 0;
   }
 }
 </style>
