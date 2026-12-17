@@ -4,16 +4,23 @@ import { useRoute } from 'vue-router'
 import { useReferenceStore } from '@/stores/referenceStore'
 import { usePriceStore } from '@/stores/priceStore'
 import { usePriceTypeStore } from '@/stores/priceTypeStore'
+import { useStockStore } from '@/stores/stockStore'
+import { useWarehouseStore } from '@/stores/warehouseStore'
 import { brandService } from '@/services/brandService'
 import { collectionService } from '@/services/collectionService'
 import { alertService } from '@/services/alertService'
 import { formatters } from '@/plugins/formatters'
 import { resolveMatrixCell, formatPrice } from '@/utils/referencePricing.js'
+import { buildMatrixModel } from '@/utils/stockFormatting.js'
+import StockKardexDrawer from '@/components/stock/StockKardexDrawer.vue'
+import StockMovementModal from '@/components/stock/StockMovementModal.vue'
 
 const route = useRoute()
 const referenceStore = useReferenceStore()
 const priceStore = usePriceStore()
 const priceTypeStore = usePriceTypeStore()
+const stockStore = useStockStore()
+const warehouseStore = useWarehouseStore()
 
 const idReference = Number(route.params.id)
 
@@ -96,6 +103,76 @@ const loadMatrix = async () => {
 const refreshAll = async () => {
   await loadReference()
   await loadMatrix()
+}
+
+/**
+ * Panel Stock (spec frontend §6): matriz tallas × colores de esta referencia
+ * (GET /stock/matrix/{id}), celdas E/R/D con BR-09; clic en celda → drawer
+ * kardex del combo + "Registrar movimiento" prellenado (combo fijo).
+ */
+const idWarehouseStock = ref(null)
+const drawerOpen = ref(false)
+const drawerCombo = ref(null)
+const drawerReloadToken = ref(0)
+const movementModalOpen = ref(false)
+const movementPrefill = ref({})
+
+const activeWarehouses = computed(() => warehouseStore.warehouses.filter((w) => w.is_active))
+const loadingStockMatrix = computed(() => stockStore.loadingMatrix)
+
+const stockMatrixModel = computed(() => {
+  const matrix = stockStore.matrix
+  if (!matrix) return []
+  return buildMatrixModel(matrix.colors, matrix.rows)
+})
+
+const hasAnyStockCell = computed(() =>
+  stockMatrixModel.value.some((row) => row.cells.some((cell) => cell.raw))
+)
+
+const warehouseLabel = (idWarehouse) => {
+  if (idWarehouse === null || idWarehouse === undefined) return null
+  const warehouse = warehouseStore.warehouses.find((item) => item.id_warehouse === idWarehouse)
+  return warehouse ? warehouse.warehouse_name : `Bodega ${idWarehouse}`
+}
+
+const loadStockMatrix = async () => {
+  try {
+    await stockStore.fetchMatrix(idReference, idWarehouseStock.value)
+  } catch (error) {
+    alertService.generalError(
+      error.response?.data?.detail || 'La matriz de stock no se pudo cargar'
+    )
+  }
+}
+
+watch(idWarehouseStock, () => {
+  loadStockMatrix()
+})
+
+const openCellKardex = (row, cell) => {
+  drawerCombo.value = {
+    id_warehouse: idWarehouseStock.value,
+    warehouse_name: warehouseLabel(idWarehouseStock.value),
+    id_reference: idReference,
+    reference: reference.value?.reference,
+    id_color: cell.id_color,
+    color_code: cell.color_code,
+    color_name: cell.color_name,
+    id_size: row.id_size,
+    size_name: row.size_name
+  }
+  drawerOpen.value = true
+}
+
+const onDrawerRegister = (combo) => {
+  movementPrefill.value = combo
+  movementModalOpen.value = true
+}
+
+const onMovementSaved = async () => {
+  await loadStockMatrix()
+  if (drawerOpen.value) drawerReloadToken.value++
 }
 
 watch(idCollection, () => {
@@ -205,6 +282,11 @@ onMounted(async () => {
   priceTypeStore.fetchPriceTypes().catch(() => {
     alertService.generalError('Los tipos de precio no se pudieron cargar')
   })
+  // Panel Stock: bodegas para el selector + matriz consolidada ("Todas").
+  warehouseStore.fetchWarehouses().catch(() => {
+    alertService.generalError('Las bodegas no se pudieron cargar')
+  })
+  loadStockMatrix()
 })
 </script>
 
@@ -381,8 +463,90 @@ onMounted(async () => {
           </p>
         </div>
       </section>
+
+      <section class="panel">
+        <div class="section-header matrix-header">
+          <div class="panel-title-group">
+            <div class="section-accent"></div>
+            <h3 class="section-subtitle">Stock</h3>
+          </div>
+          <div class="season-bar stock-bar">
+            <label class="season-label" for="stock-warehouse-select">Bodega</label>
+            <select id="stock-warehouse-select" v-model="idWarehouseStock" class="season-select">
+              <option :value="null">Todas</option>
+              <option
+                v-for="warehouse in warehouseStore.warehouses"
+                :key="warehouse.id_warehouse"
+                :value="warehouse.id_warehouse"
+              >
+                {{ warehouse.warehouse_name }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <p v-if="loadingStockMatrix" class="hint">Cargando el stock de la referencia...</p>
+
+        <template v-else-if="stockMatrixModel.length > 0">
+          <p v-if="!hasAnyStockCell" class="hint">Sin stock registrado.</p>
+          <div v-else class="matrix-wrap">
+            <table class="stock-matrix">
+              <thead>
+                <tr>
+                  <th>Talla</th>
+                  <th v-for="color in stockStore.matrix.colors" :key="color.id_color">
+                    {{ color.color_code }} · {{ color.color_name }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in stockMatrixModel" :key="row.id_size">
+                  <td class="size-cell">{{ row.size_name }}</td>
+                  <td
+                    v-for="cell in row.cells"
+                    :key="cell.id_color"
+                    class="stock-cell"
+                    :class="{ negative: cell.negative, empty: !cell.raw }"
+                    title="Clic para ver el kardex del combo y registrar movimientos"
+                    @click="openCellKardex(row, cell)"
+                  >
+                    {{ cell.text }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="hint">
+              Celda = <strong>E / R / D</strong> (existencias / reservado / disponible); disponible
+              negativo en rojo (BR-09) y «—» = sin movimientos. Clic en la celda para abrir el
+              kardex del combo.
+            </p>
+          </div>
+        </template>
+
+        <p v-else class="hint">
+          La referencia no tiene colores o tallas asignados para construir la matriz de stock.
+        </p>
+      </section>
     </template>
     <p v-else class="hint">Cargando la referencia...</p>
+
+    <StockKardexDrawer
+      :isVisible="drawerOpen"
+      :combo="drawerCombo"
+      :reloadToken="drawerReloadToken"
+      @close="drawerOpen = false"
+      @register="onDrawerRegister"
+    />
+    <StockMovementModal
+      :isVisible="movementModalOpen"
+      :warehouses="activeWarehouses"
+      :prefill="movementPrefill"
+      :fixedCombo="true"
+      :fixedColors="reference?.colors || []"
+      :fixedSizes="reference?.sizes || []"
+      @close="movementModalOpen = false"
+      @saved="onMovementSaved"
+    />
   </div>
 </template>
 
@@ -632,6 +796,53 @@ onMounted(async () => {
 
 .icon-btn:hover {
   background-color: rgba(194, 26, 26, 0.08);
+}
+
+/* Panel Stock (sección aditiva del módulo stock-prendas-inventario): la
+   barra de bodega usa los estilos season-* existentes; solo la matriz y sus
+   celdas E/R/D necesitan estilos propios. */
+.stock-bar {
+  margin-bottom: 0;
+}
+
+.stock-matrix {
+  min-width: 320px;
+}
+
+.stock-matrix th,
+.stock-matrix td {
+  text-align: center;
+}
+
+.stock-matrix .size-cell {
+  text-align: left;
+}
+
+.stock-cell {
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border, rgba(97, 97, 97, 0.1));
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.stock-cell:hover {
+  background-color: var(--color-brand-light, rgba(3, 101, 140, 0.08));
+}
+
+/* BR-09: disponible negativo en rojo. */
+.stock-cell.negative {
+  color: var(--color-danger, #c21a1a);
+}
+
+/* Combos sin movimientos: "—" en tono tenue (siguen siendo clicables para
+   registrar el primer movimiento del combo). */
+.stock-cell.empty {
+  color: var(--color-text-tertiary, rgba(97, 97, 97, 0.55));
+  font-weight: 400;
 }
 
 @media (max-width: 768px) {

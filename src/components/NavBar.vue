@@ -93,6 +93,17 @@ const navGroups = [
     ]
   },
   {
+    // Módulo de Stock de Prendas (stock-prendas-inventario §4): BR-27,
+    // cualquier usuario autenticado consulta y edita (igual que Referencias).
+    name: 'inventario',
+    label: 'Inventario',
+    accentColor: '#e67e22',
+    items: [
+      { label: 'Stock', to: '/stock', permission: 'low' },
+      { label: 'Bodegas', to: '/warehouse', permission: 'low' }
+    ]
+  },
+  {
     name: 'gestion',
     label: 'Gestión',
     accentColor: '#7385e8',

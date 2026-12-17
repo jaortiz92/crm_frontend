@@ -40,6 +40,9 @@ import BulkCreateUpdateCustomerTripsView from '@/views/bulk/formats/BulkCreateUp
 import BulkUploadInvoiceDetailsView from '@/views/bulk/formats/BulkUploadInvoiceDetailsView.vue'
 import BulkUploadReferencesView from '@/views/bulk/formats/BulkUploadReferencesView.vue'
 import BulkUploadColorsView from '@/views/bulk/formats/BulkUploadColorsView.vue'
+import BulkUploadStockView from '@/views/bulk/formats/BulkUploadStockView.vue'
+import StockView from '@/views/stock/StockView.vue'
+import WarehouseView from '@/views/warehouse/WarehouseView.vue'
 import ReferenceView from '@/views/reference/ReferenceView.vue'
 import ReferenceDetailView from '@/views/reference/ReferenceDetailView.vue'
 import ReferenceFormView from '@/views/reference/ReferenceFormView.vue'
@@ -330,6 +333,14 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      // Carga masiva del inventario de prendas (stock-prendas-inventario):
+      // plantilla de 15 columnas + conciliación total por bodega (D4).
+      path: '/bulkUpload/stock',
+      name: 'BulkUploadStock',
+      component: BulkUploadStockView,
+      meta: { requiresAuth: true }
+    },
+    {
       // Referencias (colores, tallas y precios por temporada):
       // lista, detalle con matriz de precios y formulario con/asignaciones.
       path: '/reference',
@@ -380,6 +391,21 @@ const router = createRouter({
       path: '/catalog/priceList',
       name: 'LinePriceList',
       component: LinePriceListView,
+      meta: { requiresAuth: true }
+    },
+    {
+      // Módulo de Stock de Prendas (stock-prendas-inventario):
+      // inventario global por combo, kardex y movimientos manuales.
+      path: '/stock',
+      name: 'Stock',
+      component: StockView,
+      meta: { requiresAuth: true }
+    },
+    {
+      // Bodegas del módulo de stock (RF-01, BR-01..BR-04).
+      path: '/warehouse',
+      name: 'Warehouse',
+      component: WarehouseView,
       meta: { requiresAuth: true }
     },
     {

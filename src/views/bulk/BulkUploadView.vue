@@ -47,6 +47,14 @@ const options = [
     id: 'BulkUploadColors',
     route: 'BulkUploadColors',
     params: {}
+  },
+  {
+    // Módulo de Stock de Prendas (stock-prendas-inventario §4):
+    // cargue de Inventario.xlsx con conciliación total por bodega.
+    label: 'Carga Masiva Inventario (stock)',
+    id: 'BulkUploadStock',
+    route: 'BulkUploadStock',
+    params: {}
   }
 ]
 
